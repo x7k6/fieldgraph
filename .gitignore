@@ -1,0 +1,26 @@
+# Installation, caches and local configuration
+.venv/
+node_modules/
+frontend/dist/
+playwright-report/
+test-results/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage*
+.DS_Store
+.env
+*.log
+
+# Vaults, SQLite files, backups and local test traces contain private data.
+/data/*
+!/data/generate_sample.py
+!/data/__init__.py
+/artifacts/
+*.sqlite3
+*.sqlite
+*.db
+*-wal
+*-shm
+*.sqlite3-journal

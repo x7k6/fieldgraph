@@ -1,0 +1,7 @@
+# Runtime. The generated requirements.txt pins transitive dependencies as well.
+fastapi>=0.121,<1
+uvicorn>=0.35,<1
+networkx>=3.4,<3.7
+pypdf>=6.5,<7
+pydantic>=2.10,<3
+python-multipart>=0.0.22,<1

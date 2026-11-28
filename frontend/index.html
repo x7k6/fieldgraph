@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f7f7f1" />
+    <meta name="description" content="Explore your local research vault through a knowledge graph and cited source passages." />
+    <link rel="icon" type="image/svg+xml" href="/mark.svg" />
+    <title>Knowledge graph · Fieldgraph</title>
+  </head>
+  <body>
+    <a class="skip" href="#main-content">Skip to workspace</a>
+    <div class="shell">
+      <aside class="rail" aria-label="Workspace navigation">
+        <a class="brand" href="#/graph" aria-label="Fieldgraph home">
+          <img src="/mark.svg" width="36" height="36" alt="" />
+          <span>Fieldgraph</span>
+        </a>
+        <div class="nav-area">
+          <div class="rail-label micro">Workspace</div>
+          <nav class="nav" aria-label="Main navigation">
+            <a href="#/graph" data-nav="graph" data-testid="nav-graph"><i data-icon="graph"></i><span>Graph</span></a>
+            <a href="#/search" data-nav="search" data-testid="nav-search"><i data-icon="search"></i><span>Search</span><kbd aria-hidden="true">/</kbd></a>
+            <a href="#/documents" data-nav="documents" data-testid="nav-documents"><i data-icon="files"></i><span>Documents</span></a>
+            <a href="#/activity" data-nav="activity" data-testid="nav-activity"><i data-icon="activity"></i><span>Activity</span></a>
+          </nav>
+        </div>
+        <div class="rail-bottom">
+          <div class="vault-tile">
+            <span class="vault-icon"><i data-icon="vault"></i></span>
+            <div><strong>Local vault</strong><span id="rail-watch">Checking index…</span></div>
+          </div>
+          <button type="button" class="guide-link" id="open-guide"><i data-icon="book"></i> Workspace guide <i data-icon="chevron-right"></i></button>
+        </div>
+      </aside>
+      <div class="desk">
+        <header class="topbar">
+          <div class="crumbs"><i data-icon="workspace"></i><span>Workspace</span><span class="slash" aria-hidden="true">/</span><span id="crumb">Graph</span></div>
+          <div class="top-tools">
+            <button type="button" class="working-chip" id="working-chip" hidden><span class="spinner"></span><span>Indexing…</span></button>
+            <a class="connection" href="#/activity" id="connection" data-testid="connection-status" aria-label="Index status: checking"><span class="dot"></span><span>Connecting</span></a>
+          </div>
+        </header>
+        <main id="main-content" tabindex="-1"></main>
+        <footer class="desk-footer"><span><span class="footer-mark" aria-hidden="true">✳</span> Fieldgraph</span><span>Local research workspace</span></footer>
+      </div>
+    </div>
+    <div id="announce" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+    <noscript>Fieldgraph needs JavaScript to browse the local index.</noscript>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

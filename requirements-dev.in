@@ -1,0 +1,4 @@
+-r backend/requirements.in
+httpx2>=2.15,<3
+playwright>=1.52,<2
+pytest>=8.3,<10
