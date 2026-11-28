@@ -5,6 +5,7 @@ Drop in notes, tables, papers or source files, ask a question, then open the
 evidence at its original lines or PDF page. The application, search index and
 graph run on your machine. **No accounts, API keys, model downloads or external
 requests at runtime.** Internet access is needed for the initial dependency install.
+The same guide is published at <https://x7k6.github.io/fieldgraph/>.
 
 ## Start here
 
@@ -84,7 +85,7 @@ vault → readers / bounded chunks → SQLite (documents, search index, graph ev
 | `data/` | Synthetic corpus generator; default vault and private SQLite index |
 | `tests/` | API, indexing, synthetic stress and real-browser integration tests |
 | `scripts/` | Live-server harness and independent on-disk sample verification |
-| `docs/` | [Architecture and limits](docs/architecture.md), [API contract](docs/interface.md) and [verification runbook](docs/verification.md) |
+| `docs/` | [Published guide](https://x7k6.github.io/fieldgraph/), plus [architecture](docs/architecture.md), the [API contract](docs/interface.md) and the [verification runbook](docs/verification.md) |
 
 ### API quick reference
 

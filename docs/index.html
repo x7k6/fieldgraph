@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f7f7f0" />
+    <meta name="description" content="Fieldgraph turns a local research folder into a searchable, cited knowledge graph. No accounts, API keys, or external requests at runtime." />
+    <title>Fieldgraph documentation</title>
+    <link rel="icon" type="image/svg+xml" href="mark.svg" />
+    <link rel="stylesheet" href="site.css" />
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to documentation</a>
+    <div class="shell">
+      <aside class="rail">
+        <a class="brand" href="#start">
+          <img src="mark.svg" width="32" height="32" alt="" />
+          Fieldgraph
+        </a>
+        <div class="rail-label">On this page</div>
+        <nav class="toc" aria-label="On this page">
+          <a href="#start">Start</a>
+          <a href="#sample">Sample vault</a>
+          <a href="#vault">Your own files</a>
+          <a href="#using">Search and graph</a>
+          <a href="#layout">Repository</a>
+          <a href="#api">API</a>
+          <a href="#configuration">Configuration</a>
+          <a href="#ownership">Backups</a>
+          <a href="#limits">Limits</a>
+          <a href="#verify">Verify</a>
+          <a href="#troubleshooting">Troubleshooting</a>
+        </nav>
+        <p class="rail-note">
+          Source on <a href="https://github.com/x7k6/fieldgraph">GitHub</a>.
+          The app itself never calls out to the network.
+        </p>
+      </aside>
+
+      <main class="page" id="content">
+        <header class="mast" id="start">
+          <p class="eyebrow">Documentation</p>
+          <h1>Fieldgraph</h1>
+          <p class="lede">
+            Fieldgraph turns a local research folder into a searchable, cited knowledge graph.
+            Drop in notes, tables, papers, or source files, ask a question, then open the
+            evidence at its original lines or PDF page.
+          </p>
+          <ul class="facts">
+            <li>Runs on your machine</li>
+            <li>Extractive citations</li>
+            <li>No model and no API key</li>
+          </ul>
+          <div class="callout">
+            <p>
+              Internet access is needed only to install dependencies. At runtime there are
+              no accounts, API keys, model downloads, or external requests.
+            </p>
+          </div>
+        </header>
+
+        <section aria-labelledby="start-heading">
+          <h2 id="start-heading">Start</h2>
+          <p>
+            On macOS or Linux, use Python <strong>3.11+</strong> with SQLite <strong>FTS5</strong>,
+            a current Node.js LTS with npm, and Make. Node builds the dashboard. Python serves it.
+          </p>
+          <pre><code>make setup             # .venv, pinned Python/npm deps, headless browser, UI build
+make demo              # generate the sample, index it, and verify the persisted DB
+make run               # http://127.0.0.1:8000 — Ctrl-C to stop</code></pre>
+          <p>
+            <code>make setup-runtime</code> skips the Python test dependencies and the browser
+            download. <code>make demo</code> works with either install. To pick an interpreter:
+            <code>make setup PYTHON=python3.12</code>.
+          </p>
+          <p>Then open <a href="http://127.0.0.1:8000">http://127.0.0.1:8000</a>.</p>
+          <details>
+            <summary>The same steps without Make</summary>
+            <pre><code>python3 -m venv .venv
+.venv/bin/python -m pip install --require-hashes -r backend/requirements.txt
+npm ci --prefix frontend --no-audit --no-fund
+npm run build --prefix frontend
+.venv/bin/python data/generate_sample.py --output data/sample_vault
+.venv/bin/python -m scripts.verify_sample
+.venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --workers 1 --no-proxy-headers --no-access-log</code></pre>
+          </details>
+        </section>
+
+        <section id="sample">
+          <h2>Sample vault</h2>
+          <p>
+            The demo is a fictional watershed survey: <strong>233 interconnected files</strong>
+            from eight observatories across seven monthly visits. Search for
+            <strong>Solstice Weir</strong> and follow a citation back to a field note or a
+            readings table. Generating the corpus again keeps identical files and refuses
+            to overwrite a research file you have changed.
+          </p>
+          <figure class="figure">
+            <img src="dashboard.png" alt="Fieldgraph dashboard showing the sample knowledge graph and a node's source evidence" />
+            <figcaption>The local dashboard: a bounded graph on the left, and the passage that supports the selected node.</figcaption>
+          </figure>
+        </section>
+
+        <section id="vault">
+          <h2>Use your own files</h2>
+          <p>
+            Point the service at one source directory and a separate index file.
+            <strong>Use a different database for each vault.</strong> Opening a database
+            with a different vault fails instead of showing stale results. Files and
+            indexes under <code>data/</code> stay out of Git.
+          </p>
+          <pre><code>mkdir -p "$HOME/Research/field-notes" "$HOME/.local/share/fieldgraph"
+KG_VAULT_ROOT="$HOME/Research/field-notes" \
+KG_DB_PATH="$HOME/.local/share/fieldgraph/field-notes.sqlite3" make run</code></pre>
+          <ul>
+            <li><strong>Scan a folder.</strong> Enter <code>.</code> for the whole vault, or a path relative to it. Drop files on disk and rescan, or let the watcher reconcile additions, edits, and deletions. A scoped scan leaves sibling folders alone.</li>
+            <li><strong>Upload.</strong> A file sent from the dashboard is stored under <code>uploads/</code> in the configured vault and indexed. Uploading the same name replaces that upload. Paths in the API and the UI are vault-relative.</li>
+          </ul>
+        </section>
+
+        <section id="using">
+          <h2>Search and the graph</h2>
+          <p>
+            Search returns passages from indexed files. Bracketed references such as
+            <code>[1]</code> resolve to a document path, an inclusive line range, or a PDF
+            page. Answers are extractive. They are not written by a language model, and
+            “no evidence” is a valid result.
+          </p>
+          <p>
+            The graph is for exploration. Select a node to inspect connected sources and
+            excerpts. The overview is deliberately bounded. It is not the entire database
+            dumped into the browser. A shared passage means those terms co-occur. It is
+            not a claim that one caused the other.
+          </p>
+        </section>
+
+        <section id="layout">
+          <h2>How the repository is laid out</h2>
+          <pre><code>vault → readers / bounded chunks → SQLite (documents, search index, graph evidence)
+              ↑                         ↓                          ↓
+       upload / watcher           cited retrieval            NetworkX traversal
+                                        ↘                      ↙
+                             FastAPI ← same-origin dashboard</code></pre>
+          <table>
+            <thead>
+              <tr><th>Directory</th><th>What it is</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>backend/</code></td><td>Parsers, index, graph and search, watcher, and the FastAPI service.</td></tr>
+              <tr><td><code>frontend/</code></td><td>Dashboard and Vite build. Production files land in <code>frontend/dist/</code>.</td></tr>
+              <tr><td><code>data/</code></td><td>Sample generator. The default vault and private SQLite index live here and are not committed.</td></tr>
+              <tr><td><code>tests/</code></td><td>API, indexing, stress, and real-browser tests.</td></tr>
+              <tr><td><code>scripts/</code></td><td>Live-server harness and the on-disk sample check.</td></tr>
+              <tr><td><code>docs/</code></td><td>This page, plus the architecture, API, and verification notes.</td></tr>
+            </tbody>
+          </table>
+          <ul class="sources">
+            <li><a href="architecture.md">Architecture and limits</a></li>
+            <li><a href="interface.md">HTTP interface</a></li>
+            <li><a href="verification.md">Verification runbook</a></li>
+          </ul>
+        </section>
+
+        <section id="api">
+          <h2>API</h2>
+          <p>
+            Every route below is under <code>/api</code>. Paths are POSIX paths relative
+            to the one configured vault. The running service also exposes
+            <code>/openapi.json</code>. While <code>make run</code> is active:
+          </p>
+          <pre><code>curl -fsS http://127.0.0.1:8000/api/health
+curl -fsS -X POST http://127.0.0.1:8000/api/scan \
+  -H 'Content-Type: application/json' -d '{"path":"."}'
+curl -fsSG http://127.0.0.1:8000/api/search --data-urlencode 'q=water level' --data 'limit=3'
+curl -fsS 'http://127.0.0.1:8000/api/graph?limit=40'</code></pre>
+          <table>
+            <thead>
+              <tr><th>Method</th><th>Route</th><th>Result</th></tr>
+            </thead>
+            <tbody class="wrap">
+              <tr><td>GET</td><td><code>/api/health</code></td><td>Service status and version.</td></tr>
+              <tr><td>GET</td><td><code>/api/status</code></td><td>Document, chunk, node, edge, and error counts, plus watcher state and recent activity.</td></tr>
+              <tr><td>GET</td><td><code>/api/documents</code></td><td>Paged document list. <code>limit</code> up to 200.</td></tr>
+              <tr><td>GET</td><td><code>/api/documents/{id}</code></td><td>One document and a page of its passages. Optional <code>chunk</code> selects the page containing that passage.</td></tr>
+              <tr><td>POST</td><td><code>/api/upload</code></td><td>One multipart <code>file</code>. Saved atomically to <code>uploads/</code>. 201 on creation, 200 on replacement.</td></tr>
+              <tr><td>POST</td><td><code>/api/scan</code></td><td>JSON <code>{"path":"."}</code> or a relative subfolder. Returns indexed, unchanged, removed, and per-file errors.</td></tr>
+              <tr><td>GET</td><td><code>/api/graph</code></td><td>Bounded overview of nodes and edges.</td></tr>
+              <tr><td>GET</td><td><code>/api/graph/nodes/{id}</code></td><td>Neighborhood of depth 1–3, with the documents and citations that support it.</td></tr>
+              <tr><td>GET</td><td><code>/api/search</code></td><td>Extractive answer and citations. No-evidence answers have no citations. At most 20 results and 512 query characters.</td></tr>
+            </tbody>
+          </table>
+          <p>
+            A document <code>kind</code> is its extension without the dot. <code>status</code>
+            is <code>indexed</code>, <code>empty</code>, or <code>error</code>. Citation lines
+            are 1-based and inclusive. <code>page</code> is 1-based for a PDF and null for
+            plaintext. The excerpt is the indexed source text, not a paraphrase.
+          </p>
+        </section>
+
+        <section id="configuration">
+          <h2>Configuration</h2>
+          <table>
+            <thead>
+              <tr><th>Variable</th><th>Default</th><th>Meaning</th></tr>
+            </thead>
+            <tbody class="wrap">
+              <tr><td><code>KG_VAULT_ROOT</code></td><td><code>data/sample_vault</code></td><td>Only files inside this root can be indexed.</td></tr>
+              <tr><td><code>KG_DB_PATH</code></td><td><code>data/fieldgraph.sqlite3</code></td><td>SQLite index, outside the vault and the public UI tree.</td></tr>
+              <tr><td><code>KG_WATCH_INTERVAL</code></td><td><code>5</code></td><td>Seconds between reconciliations. <code>0</code> means manual sync only.</td></tr>
+              <tr><td><code>KG_MAX_FILE_BYTES</code></td><td><code>8388608</code></td><td>Maximum input size per file, in bytes.</td></tr>
+              <tr><td><code>KG_API_URL</code></td><td><code>http://127.0.0.1:8000</code></td><td>Vite’s development proxy target. Not used in production.</td></tr>
+            </tbody>
+          </table>
+          <h3>Develop the dashboard</h3>
+          <p>
+            Run <code>make dev-api</code> and <code>make dev-ui</code> in separate terminals.
+            Open the URL Vite prints. Its <code>/api</code> proxy keeps the browser on one
+            origin. Set <code>PORT=8100</code> on both Make invocations to move the backend.
+            After UI changes that should ship in production, run <code>make build</code> and
+            then <code>make run</code>.
+          </p>
+        </section>
+
+        <section id="ownership">
+          <h2>Backups and ownership</h2>
+          <p>
+            This deployment is for <strong>one trusted local user, one Uvicorn worker, and
+            loopback access</strong>. Run it as that user, not as root. The vault is the
+            source of truth. The database stores readable excerpts and the derived index.
+            Protect both with ordinary file permissions and disk encryption.
+          </p>
+          <ul>
+            <li><strong>Back up</strong> the vault and the database together, with the server stopped. Use an empty backup directory, and copy any SQLite <code>-wal</code> and <code>-shm</code> companions. For a database-only snapshot while it is open: <code>sqlite3 data/fieldgraph.sqlite3 ".backup '/path/to/fieldgraph-backup.sqlite3'"</code>.</li>
+            <li><strong>Restore</strong> the database beside the vault at the original vault path. If you move the vault, build a new database at the destination.</li>
+            <li><strong>Reindex</strong> by pointing <code>KG_DB_PATH</code> at a new filename, starting the service, and scanning <code>.</code>. Keep the old database until the new index checks out.</li>
+          </ul>
+        </section>
+
+        <section id="limits">
+          <h2>What it will and will not do</h2>
+          <ul>
+            <li>Indexed types are <code>.md</code>, <code>.txt</code>, <code>.csv</code>, <code>.py</code>, <code>.js</code>, and <code>.pdf</code>. Text may be UTF-8, with or without a BOM, or BOM-marked UTF-16.</li>
+            <li>PDF text comes from <code>pypdf</code>, one page at a time. There is no OCR. A scanned page with no text layer cannot supply a citation. Encrypted PDFs are reported as an error. Line numbers refer to the extracted text, not to a position on the visual page.</li>
+            <li>Code is indexed as text. It is never imported or executed.</li>
+            <li>Passages are at most 900 characters. A file stops at 32,768 chunks, a PDF at 2,000 pages or 16 Mi characters of extracted text, and the default file-size cap is 8 MiB.</li>
+            <li>Search mixes BM25 with cosine similarity over local word and concept features. A small explicit vocabulary connects terms such as rainfall and precipitation. Unseen synonyms, and questions that need inference, may have no useful hit.</li>
+            <li>Hidden entries, symlinks, build products, and common dependency directories are skipped. Scanning does not modify the files it finds.</li>
+            <li>Bind to loopback and leave Uvicorn proxy headers disabled. There are no accounts and no tenant boundary. This is a personal vault, not a multi-user service.</li>
+          </ul>
+        </section>
+
+        <section id="verify">
+          <h2>Verify a checkout</h2>
+          <pre><code>make setup
+make verify</code></pre>
+          <p>
+            Stop any service that is using the default sample database first.
+            <code>make verify</code> rebuilds that sample, checks the persisted SQLite
+            file, then runs pytest and the frontend browser tests. Pytest itself uses
+            temporary vaults. Its live checks build the UI, start Uvicorn and Vite on
+            loopback, drive headless Chromium, and stop both processes even when a test
+            fails. Nothing is uploaded off the machine.
+          </p>
+          <p>
+            The checked sample index contained 233 documents, 1,228 passages, 278 nodes,
+            and 2,191 edges, and a rescan left every file unchanged. A vault of your own
+            files will not match those counts. Set
+            <code>KG_CHROMIUM_EXECUTABLE</code> if Playwright should use a Chromium you
+            already have. The full procedure is in the
+            <a href="verification.md">verification runbook</a>.
+          </p>
+        </section>
+
+        <section id="troubleshooting">
+          <h2>Troubleshooting</h2>
+          <table>
+            <thead>
+              <tr><th>Symptom</th><th>What to do</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Empty graph</td><td>Set the vault and the database together, scan <code>.</code>, then read status and the per-file errors.</td></tr>
+              <tr><td>No SQLite FTS5 module</td><td>Use a Python build linked against SQLite with FTS5 enabled.</td></tr>
+              <tr><td>UI missing after checkout</td><td>Run <code>npm ci --prefix frontend</code>, then <code>make build</code>, and restart the server.</td></tr>
+              <tr><td>Browser missing in pytest</td><td>Run <code>make browser</code>, or set <code>KG_CHROMIUM_EXECUTABLE</code>.</td></tr>
+              <tr><td>Port 8000 is taken</td><td><code>make run PORT=8100</code>, then open <code>http://127.0.0.1:8100</code>.</td></tr>
+            </tbody>
+          </table>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>
