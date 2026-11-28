@@ -68,7 +68,10 @@ versions are required. The app does not modify documents discovered by scanning.
 
 ## Deployment boundary
 
-Production serves only `frontend/dist`, with API routes registered first. API
+Native Windows Python cannot host this process. Vault reads require POSIX
+`dir_fd`, `O_DIRECTORY`, and `O_NOFOLLOW`, which CPython does not expose on
+Win32. Windows setup uses WSL2; see the guide. Production serves only
+`frontend/dist`, with API routes registered first. API
 responses are not cached. Loopback host validation, same-origin browser writes,
 bounded request bodies and a same-origin development proxy protect the local
 deployment; there are no user accounts or tenant boundaries. Bind to loopback

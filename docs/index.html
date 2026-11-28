@@ -20,6 +20,7 @@
         <div class="rail-label">On this page</div>
         <nav class="toc" aria-label="On this page">
           <a href="#start">Start</a>
+          <a href="#windows">Windows</a>
           <a href="#sample">Sample vault</a>
           <a href="#vault">Your own files</a>
           <a href="#using">Search and graph</a>
@@ -64,6 +65,7 @@
           <p>
             On macOS or Linux, use Python <strong>3.11+</strong> with SQLite <strong>FTS5</strong>,
             a current Node.js LTS with npm, and Make. Node builds the dashboard. Python serves it.
+            On Windows, install those tools inside <a href="#windows">WSL2</a> and run the same commands there.
           </p>
           <pre><code>make setup             # .venv, pinned Python/npm deps, headless browser, UI build
 make demo              # generate the sample, index it, and verify the persisted DB
@@ -84,6 +86,79 @@ npm run build --prefix frontend
 .venv/bin/python -m scripts.verify_sample
 .venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --workers 1 --no-proxy-headers --no-access-log</code></pre>
           </details>
+        </section>
+
+        <section id="windows">
+          <h2>Windows</h2>
+          <p>
+            Indexing opens each directory with POSIX <code>dir_fd</code>, <code>O_DIRECTORY</code>,
+            and <code>O_NOFOLLOW</code>. CPython on native Windows does not provide those, so
+            PowerShell, Git Bash, and the Windows <code>py</code> launcher cannot scan a vault.
+            Use <strong>WSL2</strong> with Ubuntu. The commands are then the Linux commands, and
+            Edge or Chrome on Windows opens the dashboard.
+          </p>
+          <p>In PowerShell, approve the administrator prompt, and restart if Windows asks:</p>
+          <pre><code>wsl --install</code></pre>
+          <p>
+            Open <strong>Ubuntu</strong> and create the Linux user. <code>wsl --status</code> should
+            report version 2. A WSL1 distro is not enough: <code>wsl --set-version Ubuntu 2</code>.
+          </p>
+          <p>The rest of the setup happens in Ubuntu, not in PowerShell.</p>
+          <pre><code>sudo apt update
+sudo apt install -y python3 python3-venv python3-pip make git ca-certificates curl
+python3 --version
+python3 -c "import sqlite3; sqlite3.connect(':memory:').execute('create virtual table t using fts5(x)')"</code></pre>
+          <p>
+            Python must be <strong>3.11 or newer</strong>, and the SQLite check must succeed.
+            A current <code>wsl --install</code> Ubuntu meets that. If <code>python3 --version</code>
+            is 3.10 or older, install Ubuntu 24.04 with
+            <code>wsl --install -d Ubuntu-24.04</code> instead of using that interpreter.
+            A Python build without FTS5 cannot index.
+          </p>
+          <p>
+            This repo’s Vite 6.4 accepts Node.js 18, 20, or 22 and newer. The <code>nodejs</code>
+            package in Ubuntu is often older, and a Node installed for Windows is the wrong one.
+            Install a current LTS inside WSL:
+          </p>
+          <pre><code>curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo apt install -y nodejs
+node --version
+npm --version</code></pre>
+          <p>
+            Clone into the Linux home directory. Do not clone under <code>/mnt/c</code>, and do
+            not point the vault or the database at the Windows drive. The Windows filesystem
+            does not reliably support these no-follow directory opens, and SQLite is much slower
+            there. Copy research files into the Linux filesystem first.
+          </p>
+          <pre><code>cd ~
+git clone https://github.com/x7k6/fieldgraph.git
+cd fieldgraph
+make setup
+make demo
+make run</code></pre>
+          <p>
+            Open <a href="http://127.0.0.1:8000">http://127.0.0.1:8000</a> in a Windows browser.
+            WSL2 forwards that loopback port unless <code>%UserProfile%\.wslconfig</code> sets
+            <code>localhostForwarding=false</code>. If the page does not load, fix that setting,
+            run <code>wsl --shutdown</code> in PowerShell, and start Ubuntu again. Leave the
+            server on <code>127.0.0.1</code>. Any other Host is rejected.
+          </p>
+          <p>
+            Paths in the dashboard stay vault-relative and use forward slashes, as in
+            <code>notes/visit.md</code>. A path containing <code>\</code> is rejected. Still use
+            one SQLite file per vault.
+          </p>
+          <p>
+            <code>make verify</code> runs in WSL too. If Chromium cannot start, install its
+            libraries and rerun the browser step:
+          </p>
+          <pre><code>sudo .venv/bin/python -m playwright install-deps chromium
+make browser</code></pre>
+          <p>
+            An <code>AttributeError</code> naming <code>os.O_DIRECTORY</code> or
+            <code>os.O_NOFOLLOW</code> means the process is Windows Python. Use
+            <code>.venv/bin/python</code> inside the Ubuntu clone.
+          </p>
         </section>
 
         <section id="sample">

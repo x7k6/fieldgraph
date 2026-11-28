@@ -9,9 +9,11 @@ The same guide is published at <https://x7k6.github.io/fieldgraph/>.
 
 ## Start here
 
-From this directory on macOS or Linux, use Python **3.11+** with SQLite **FTS5**,
-a current Node.js LTS with npm, and Make. Node is a build/dev dependency; the
-built dashboard is served by Python.
+On macOS or Linux, use Python **3.11+** with SQLite **FTS5**, a current Node.js
+LTS with npm, and Make. Node is a build/dev dependency; the built dashboard is
+served by Python. On Windows, install those same tools inside
+[WSL2](#windows) and run the commands there. Native Windows Python cannot run
+the indexer.
 
 ```sh
 make setup             # .venv, pinned Python/npm deps, headless browser, UI build
@@ -42,6 +44,86 @@ npm run build --prefix frontend
 .venv/bin/python -m scripts.verify_sample
 .venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --workers 1 --no-proxy-headers --no-access-log
 ```
+
+## Windows
+
+The indexer opens directories with POSIX `dir_fd`, `O_DIRECTORY`, and
+`O_NOFOLLOW`. CPython on native Windows does not provide those, so PowerShell,
+Git Bash, and the Windows `py` launcher stop before the service can scan a
+folder. Use **WSL2** with Ubuntu. After that, the commands above are unchanged,
+and a normal Windows browser opens the dashboard.
+
+In PowerShell:
+
+```powershell
+wsl --install
+```
+
+Approve the administrator prompt, restart if Windows asks, then open **Ubuntu**
+and create the Linux user. `wsl --status` should report version 2. An older
+WSL1 distro is not a substitute: `wsl --set-version Ubuntu 2`.
+
+Inside Ubuntu, not PowerShell:
+
+```sh
+sudo apt update
+sudo apt install -y python3 python3-venv python3-pip make git ca-certificates curl
+python3 --version
+python3 -c "import sqlite3; sqlite3.connect(':memory:').execute('create virtual table t using fts5(x)')"
+```
+
+Python must be **3.11 or newer**. A current `wsl --install` Ubuntu is. If
+`python3 --version` is 3.10 or older, install Ubuntu 24.04
+(`wsl --install -d Ubuntu-24.04`) instead of trying to run the app on that
+interpreter. The one-line SQLite check must succeed. A Python build without
+FTS5 cannot index.
+
+Vite 6.4 in this repo accepts Node.js 18, 20, or 22 and newer. Ubuntu's default
+`nodejs` package is often older than that, so install a current LTS inside
+WSL rather than using Node installed for Windows:
+
+```sh
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo apt install -y nodejs
+node --version
+npm --version
+```
+
+Clone and run the app from the Linux home directory. Do not clone into
+`/mnt/c/...` and do not point `KG_VAULT_ROOT` or `KG_DB_PATH` at the Windows
+drive. DrvFS is a poor fit for the no-follow directory opens this indexer uses,
+and SQLite is much slower there. Copy research files into the Linux filesystem
+first.
+
+```sh
+cd ~
+git clone https://github.com/x7k6/fieldgraph.git
+cd fieldgraph
+make setup
+make demo
+make run
+```
+
+Then open <http://127.0.0.1:8000> in Edge or Chrome on Windows. WSL2 forwards
+that loopback port by default. If the browser cannot connect, check that
+`%UserProfile%\.wslconfig` does not set `localhostForwarding=false`, run
+`wsl --shutdown` in PowerShell, and start Ubuntu again. Leave the server on
+`127.0.0.1`. It rejects any other Host.
+
+Paths you type in the dashboard stay vault-relative and use forward slashes
+(`notes/visit.md`). A path containing `\` is rejected. Keep using a separate
+SQLite file for each vault.
+
+`make verify` also runs in WSL. If Chromium cannot start, install its libraries
+and the browser, then rerun:
+
+```sh
+sudo .venv/bin/python -m playwright install-deps chromium
+make browser
+```
+
+An `AttributeError` for `os.O_DIRECTORY` or `os.O_NOFOLLOW` means the process is
+Windows Python. Open Ubuntu and use `.venv/bin/python` from the clone above.
 
 ### Use your own vault
 
@@ -167,3 +249,5 @@ protect both with ordinary OS permissions and your disk encryption policy.
 | UI missing after a source checkout | Run `npm ci --prefix frontend` then `make build`, and restart the server. |
 | Browser executable missing in pytest | Run `make browser` or set `KG_CHROMIUM_EXECUTABLE`. |
 | Port 8000 in use | `make run PORT=8100`; open `http://127.0.0.1:8100`. |
+| `os.O_DIRECTORY` or `os.O_NOFOLLOW` missing | The interpreter is Windows Python. Use the [WSL2 setup](#windows). |
+| Windows browser cannot open the WSL server | Confirm `localhostForwarding` is not disabled, then `wsl --shutdown` and start Ubuntu again. |
