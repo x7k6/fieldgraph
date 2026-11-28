@@ -125,7 +125,7 @@ make browser
 An `AttributeError` for `os.O_DIRECTORY` or `os.O_NOFOLLOW` means the process is
 Windows Python. Open Ubuntu and use `.venv/bin/python` from the clone above.
 
-### Use your own vault
+## Use your own vault
 
 Point the service at one dedicated source directory and a separate index file.
 Use a **different DB for each vault**. Data files and indexes under `data/` are
